@@ -120,7 +120,14 @@ export default {
     Select,
     Textarea
   },
-  inject: ['showToast'],
+  inject: {
+    showToast: {
+      from: 'showToast',
+      default: () => (msg, type = 'success') => {
+        console.warn('showToast not provided:', msg, type);
+      }
+    }
+  },
   data() {
     return {
       applications: [],
@@ -138,7 +145,7 @@ export default {
     async fetchApplications() {
       try {
         const res = await axios.get('/api/v1/admin/applications');
-        if (res.data.status) {
+        if (res && res.data && res.data.status) {
           this.applications = res.data.data;
         }
       } catch (err) {
@@ -159,13 +166,13 @@ export default {
       try {
         if (this.appModal.isEdit) {
           const res = await axios.put(`/api/v1/admin/applications/${this.appModal.form.id}`, this.appModal.form);
-          if (res.data.status) {
+          if (res && res.data && res.data.status) {
             if (this.showToast) this.showToast('Application updated successfully.');
             this.fetchApplications();
           }
         } else {
           const res = await axios.post('/api/v1/admin/applications', this.appModal.form);
-          if (res.data.status) {
+          if (res && res.data && res.data.status) {
             if (this.showToast) this.showToast('Application registered successfully.');
             this.fetchApplications();
           }
@@ -179,7 +186,7 @@ export default {
       if (!confirm('Are you sure you want to delete this application? All user mappings will be deleted.')) return;
       try {
         const res = await axios.delete(`/api/v1/admin/applications/${id}`);
-        if (res.data.status) {
+        if (res && res.data && res.data.status) {
           if (this.showToast) this.showToast('Application deleted.');
           this.fetchApplications();
         }

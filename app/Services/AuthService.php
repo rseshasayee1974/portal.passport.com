@@ -82,7 +82,7 @@ class AuthService
         // Fetch user apps mapping
         $apps = DB::table('user_applications')
             ->join('applications', 'applications.id', '=', 'user_applications.application_id')
-            ->where('user_applications.user_id', $user->id)
+            ->where('user_applications.email_address', $user->email)
             ->select(
                 'applications.id as application_id',
                 'applications.app_name',

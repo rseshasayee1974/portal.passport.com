@@ -62,7 +62,14 @@ export default {
     DataTable,
     Column
   },
-  inject: ['showToast'],
+  inject: {
+    showToast: {
+      from: 'showToast',
+      default: () => (msg, type = 'success') => {
+        console.warn('showToast not provided:', msg, type);
+      }
+    }
+  },
   data() {
     return {
       auditLogs: []
@@ -80,7 +87,7 @@ export default {
     async fetchAuditLogs() {
       try {
         const res = await axios.get('/api/v1/admin/audit-logs');
-        if (res.data.status) {
+        if (res && res.data && res.data.status) {
           this.auditLogs = res.data.data;
         }
       } catch (err) {

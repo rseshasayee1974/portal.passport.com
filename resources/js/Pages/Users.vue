@@ -130,7 +130,14 @@ export default {
     InputText,
     Select
   },
-  inject: ['showToast'],
+  inject: {
+    showToast: {
+      from: 'showToast',
+      default: () => (msg, type = 'success') => {
+        // No-op fallback – silent when provider missing
+      }
+    }
+  },
   data() {
     return {
       users: [],
@@ -153,7 +160,7 @@ export default {
     async fetchUsers() {
       try {
         const res = await axios.get('/api/v1/admin/users');
-        if (res.data.status) {
+        if (res && res.data && res.data.status) {
           this.users = res.data.data;
         }
       } catch (err) {
@@ -174,13 +181,13 @@ export default {
       try {
         if (this.userModal.isEdit) {
           const res = await axios.put(`/api/v1/admin/users/${this.userModal.form.id}`, this.userModal.form);
-          if (res.data.status) {
+          if (res && res.data && res.data.status) {
             if (this.showToast) this.showToast('User account updated.');
             this.fetchUsers();
           }
         } else {
           const res = await axios.post('/api/v1/admin/users', this.userModal.form);
-          if (res.data.status) {
+          if (res && res.data && res.data.status) {
             if (this.showToast) this.showToast('User account created successfully.');
             this.fetchUsers();
           }
@@ -198,7 +205,7 @@ export default {
       if (!confirm('Are you sure you want to delete this user? All user sessions and app mappings will be removed.')) return;
       try {
         const res = await axios.delete(`/api/v1/admin/users/${id}`);
-        if (res.data.status) {
+        if (res && res.data && res.data.status) {
           if (this.showToast) this.showToast('User deleted.');
           this.fetchUsers();
         }

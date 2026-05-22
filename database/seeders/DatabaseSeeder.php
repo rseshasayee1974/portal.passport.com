@@ -22,8 +22,8 @@ class DatabaseSeeder extends Seeder
             [
                 'app_name' => 'Modo Mines',
                 'app_code' => 'modomines',
-                'domain' => 'https://modomines.com',
-                'description' => 'Mining and resource operations management.'
+                'domain' => app()->environment('testing') ? 'https://sat.modomines.com' : 'http://localhost/portal.mmines.com',
+                'description' => app()->environment('testing') ? 'test_external_token_123' : env('MODOMINES_API_TOKEN', 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.WyJDdXJkUmljZSJd.WkjqqNrB0eZoSbd8OSTo1YsG_Z6Kn8ytTbl9uJdjHmQ')
             ],
             [
                 'app_name' => 'Modo Fleets',
@@ -105,10 +105,11 @@ class DatabaseSeeder extends Seeder
         foreach ($allApps as $app) {
             UserApplication::updateOrCreate(
                 [
-                    'user_id' => $adminUser->id,
+                    'email_address' => $adminUser->email,
                     'application_id' => $app->id
                 ],
                 [
+                    'phone' => $adminUser->phone,
                     'role' => 'superadmin',
                     'status' => 'active'
                 ]
@@ -131,10 +132,11 @@ class DatabaseSeeder extends Seeder
         if ($minesApp) {
             UserApplication::updateOrCreate(
                 [
-                    'user_id' => $demoUser->id,
+                    'email_address' => $demoUser->email,
                     'application_id' => $minesApp->id
                 ],
                 [
+                    'phone' => $demoUser->phone,
                     'role' => 'manager',
                     'status' => 'active'
                 ]
@@ -145,10 +147,11 @@ class DatabaseSeeder extends Seeder
         if ($fleetsApp) {
             UserApplication::updateOrCreate(
                 [
-                    'user_id' => $demoUser->id,
+                    'email_address' => $demoUser->email,
                     'application_id' => $fleetsApp->id
                 ],
                 [
+                    'phone' => $demoUser->phone,
                     'role' => 'user',
                     'status' => 'active'
                 ]

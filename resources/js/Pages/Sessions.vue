@@ -83,7 +83,14 @@ export default {
     DataTable,
     Column
   },
-  inject: ['showToast'],
+  inject: {
+    showToast: {
+      from: 'showToast',
+      default: () => (msg, type = 'success') => {
+        console.warn('showToast not provided:', msg, type);
+      }
+    }
+  },
   data() {
     return {
       sessions: []
@@ -101,7 +108,7 @@ export default {
     async fetchSessions() {
       try {
         const res = await axios.get('/api/v1/admin/sessions');
-        if (res.data.status) {
+        if (res && res.data && res.data.status) {
           this.sessions = res.data.data;
         }
       } catch (err) {
@@ -112,7 +119,7 @@ export default {
       if (!confirm('Are you sure you want to terminate this SSO session? The user will be automatically logged out.')) return;
       try {
         const res = await axios.post(`/api/v1/admin/sessions/${sessionId}/revoke`);
-        if (res.data.status) {
+        if (res && res.data && res.data.status) {
           if (this.showToast) this.showToast('User SSO session terminated.');
           this.fetchSessions();
         }

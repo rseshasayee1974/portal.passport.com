@@ -11,7 +11,7 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::table('user_applications', function (Blueprint $table) {
-            $table->json('api_data')->nullable()->after('status');
+            $table->text('api_data')->nullable()->after('status');
         });
     }
 

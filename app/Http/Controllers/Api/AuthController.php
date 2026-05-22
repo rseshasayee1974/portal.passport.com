@@ -51,6 +51,7 @@ class AuthController extends Controller
                 'applications' => $result['applications']
             ]);
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error("SSO LOGIN ERROR: " . $e->getMessage() . "\n" . $e->getTraceAsString());
             return response()->json([
                 'status' => false,
                 'message' => $e->getMessage()

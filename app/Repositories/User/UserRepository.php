@@ -20,19 +20,26 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
 
     public function assignApplicationRole(int $userId, int $applicationId, string $role, string $status = 'active'): bool
     {
-        $existing = UserApplication::where('user_id', $userId)
+        $user = User::find($userId);
+        if (!$user) {
+            return false;
+        }
+
+        $existing = UserApplication::where('email_address', $user->email)
             ->where('application_id', $applicationId)
             ->first();
 
         if ($existing) {
             return $existing->update([
                 'role' => $role,
-                'status' => $status
+                'status' => $status,
+                'phone' => $user->phone,
             ]);
         }
 
         UserApplication::create([
-            'user_id' => $userId,
+            'email_address' => $user->email,
+            'phone' => $user->phone,
             'application_id' => $applicationId,
             'role' => $role,
             'status' => $status
@@ -43,7 +50,11 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
 
     public function removeApplicationAccess(int $userId, int $applicationId): bool
     {
-        return (bool) UserApplication::where('user_id', $userId)
+        $user = User::find($userId);
+        if (!$user) {
+            return false;
+        }
+        return (bool) UserApplication::where('email_address', $user->email)
             ->where('application_id', $applicationId)
             ->delete();
     }

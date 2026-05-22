@@ -10,83 +10,7 @@
         <!-- Forms Column -->
         <div class="lg:col-span-1 space-y-6">
           <!-- Assignment Form -->
-          <!-- <div class="bg-slate-800/40 border border-slate-700 rounded-2xl p-6 shadow-xl">
-            <h3 class="text-lg font-bold text-white mb-4">Grant App Access</h3>
-            <form @submit.prevent="submitAssignment" class="space-y-4">
-              <div class="flex flex-col gap-1.5">
-                <label class="block text-xs font-semibold uppercase text-slate-400">Select User</label>
-                <Select
-                  v-model="form.user_id"
-                  :options="users"
-                  optionLabel="name"
-                  optionValue="id"
-                  placeholder="Choose user..."
-                  filter
-                  class="w-full text-sm"
-                >
-                  <template #value="slotProps">
-                    <span v-if="slotProps.value" class="text-slate-200">
-                      {{ users.find(u => u.id === slotProps.value)?.name }} ({{ users.find(u => u.id === slotProps.value)?.email }})
-                    </span>
-                    <span v-else class="text-slate-400">{{ slotProps.placeholder }}</span>
-                  </template>
-                  <template #option="slotProps">
-                    <span class="text-xs">{{ slotProps.option.name }} ({{ slotProps.option.email }})</span>
-                  </template>
-                </Select>
-              </div>
-
-              <div class="flex flex-col gap-1.5">
-                <label class="block text-xs font-semibold uppercase text-slate-400">Select Application</label>
-                <Select
-                  v-model="form.application_id"
-                  :options="applications"
-                  optionLabel="app_name"
-                  optionValue="id"
-                  placeholder="Choose application..."
-                  class="w-full text-sm"
-                />
-              </div>
-
-              <div class="flex flex-col gap-1.5">
-                <label class="block text-xs font-semibold uppercase text-slate-400">Assigned Role</label>
-                <Select
-                  v-model="form.role"
-                  :options="roles"
-                  optionLabel="role_name"
-                  optionValue="role_name"
-                  placeholder="Choose role..."
-                  class="w-full text-sm"
-                >
-                  <template #option="slotProps">
-                    <span class="text-xs">{{ slotProps.option.role_name }} - {{ slotProps.option.description }}</span>
-                  </template>
-                </Select>
-              </div>
-
-              <div class="flex flex-col gap-1.5">
-                <label class="block text-xs font-semibold uppercase text-slate-400">Access Status</label>
-                <Select
-                  v-model="form.status"
-                  :options="[
-                    { label: 'Active', value: 'active' },
-                    { label: 'Inactive (Suspended)', value: 'inactive' }
-                  ]"
-                  optionLabel="label"
-                  optionValue="value"
-                  placeholder="Choose status..."
-                  class="w-full text-sm"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                label="Save Access Permission"
-                icon="pi pi-check"
-                class="w-full mt-2"
-              />
-            </form>
-          </div> -->
+          
 
           <!-- Import External Users Form -->
           <div class="bg-slate-800/40 border border-slate-700 rounded-2xl p-6 shadow-xl">
@@ -206,7 +130,7 @@
                   type="button"
                   @click="importAndMapUser"
                   :loading="importing"
-                  :disabled="!importForm.application_id || !fetchedUser.name"
+                  :disabled="!importForm.application_id"
                   label="Import & Grant Access"
                   icon="pi pi-user-plus"
                   severity="success"
@@ -282,7 +206,14 @@ export default {
     Button,
     Message
   },
-  inject: ['showToast'],
+  inject: {
+    showToast: {
+      from: 'showToast',
+      default: () => (msg, type = 'success') => {
+        console.warn('showToast not provided:', msg, type);
+      }
+    }
+  },
   data() {
     return {
       users: [],
@@ -291,7 +222,7 @@ export default {
       form: {
         user_id: '',
         application_id: '',
-        role: 'user',
+        role: 'admin',
         status: 'active'
       },
       token: '',
@@ -302,7 +233,7 @@ export default {
       externalSearchQuery: '',
       importForm: {
         application_id: '',
-        role: 'user',
+        role: 'admin',
         status: 'active'
       },
       importing: false,
@@ -336,9 +267,9 @@ export default {
           axios.get('/api/v1/admin/applications'),
           axios.get('/api/v1/admin/roles')
         ]);
-        if (usersRes.data.status) this.users = usersRes.data.data;
-        if (appsRes.data.status) this.applications = appsRes.data.data;
-        if (rolesRes.data.status) this.roles = rolesRes.data.data;
+        if (usersRes && usersRes.data && usersRes.data.status) this.users = usersRes.data.data;
+        if (appsRes && appsRes.data && appsRes.data.status) this.applications = appsRes.data.data;
+        if (rolesRes && rolesRes.data && rolesRes.data.status) this.roles = rolesRes.data.data;
       } catch (err) {
         if (this.showToast) this.showToast('Failed to load mapping dependencies', 'error');
       }
@@ -346,14 +277,14 @@ export default {
     async submitAssignment() {
       try {
         const res = await axios.post('/api/v1/admin/users/assign-role', this.form);
-        if (res.data.status) {
+        if (res && res.data && res.data.status) {
           if (this.showToast) this.showToast('Application access granted.');
           // Refresh user mappings
           this.fetchData();
           // Reset form options but keep standard defaults
           this.form.user_id = '';
           this.form.application_id = '';
-          this.form.role = 'user';
+          this.form.role = 'admin';
           this.form.status = 'active';
         }
       } catch (err) {
@@ -367,7 +298,7 @@ export default {
           user_id: userId,
           application_id: appId
         });
-        if (res.data.status) {
+        if (res && res.data && res.data.status) {
           if (this.showToast) this.showToast('Access permission revoked.');
           this.fetchData();
         }
@@ -388,7 +319,7 @@ export default {
           name: formattedName,
           email: found.email_address,
           phone: found.phone || '',
-          api_data: found // keep the full API object
+          api_data: found.api_data // keep the full API object
         };
       } else {
         this.fetchedUser = null;
@@ -403,10 +334,12 @@ export default {
       try {
         const params = { application_id: this.importForm.application_id };
         const res = await axios.get('/api/v1/admin/users/fetch-external', { params });
-        if (res.data.status || res.data.success) {
+        if (res && res.data && (res.data.status || res.data.success)) {
             const responseData = res.data.data;
-            // Normalize external users data for UI
-            if (Array.isArray(responseData)) {
+            console.log('responseData', responseData);
+            if (!responseData) {
+              this.fetchError = 'User details not found in response.';
+            } else if (Array.isArray(responseData)) {
               // Map each external user to a consistent shape expected by the UI
               this.externalUsersList = responseData.map(u => ({
                 email_address: u.email || u.email_address,
@@ -414,7 +347,7 @@ export default {
                 phone: u.phone || u.mobile || '',
                 api_data : u
               }));
-            } else if (responseData && Array.isArray(responseData.data)) {
+            } else if (Array.isArray(responseData.data)) {
               this.externalUsersList = responseData.data.map(u => ({
                 email_address: u.email || u.email_address,
                 name: u.name || u.username || (u.email || u.email_address || '').split('@')[0],
@@ -423,7 +356,7 @@ export default {
               }));
             } else {
               const userObj = responseData.data || responseData.user || responseData.result || responseData;
-              const email = userObj.email || userObj.email_address;
+              const email = userObj ? (userObj.email || userObj.email_address) : null;
               if (userObj && email) {
                 this.fetchedUser = {
                   name: userObj.name || userObj.username || email.split('@')[0],
@@ -436,7 +369,7 @@ export default {
               }
             }
         } else {
-          this.fetchError = res.data.message || 'Error fetching user details.';
+          this.fetchError = (res && res.data && res.data.message) || 'Error fetching user details.';
         }
       } catch (err) {
         console.error('Fetch external user error:', err);
@@ -445,20 +378,32 @@ export default {
         this.fetching = false;
       }
     },
-    async importAndMapUser() {
-      if (!this.fetchedUser) return;
-      this.importing = true;
-      try {
-        const res = await axios.post('/api/v1/admin/users/import-external', {
-          email: this.fetchedUser.email,
-          name: this.fetchedUser.name,
-          phone: this.fetchedUser.phone,
-          api_user_id: this.fetchedUser.api_data ? this.fetchedUser.api_data.id : null,
-          application_id: this.importForm.application_id,
-          role: this.importForm.role,
-          status: this.importForm.status
-        });
-        if (res.data.status) {
+      async importAndMapUser() {
+        // Determine the external API identifier (attempt multiple possible keys)
+        const apiId = this.fetchedUser?.api_data?.id
+          ?? this.fetchedUser?.api_data?.user_id
+          ?? this.fetchedUser?.api_data?.api_user_id;
+        if (!apiId) {
+          if (this.showToast) this.showToast('External user missing an identifier. Cannot import.', 'error');
+          return;
+        }
+        this.importing = true;
+        try {
+          const res = await axios.post('/api/v1/admin/users/import-external', {
+            // Basic user fields
+            email: this.fetchedUser.email,
+            name: this.fetchedUser.name,
+            phone: this.fetchedUser.phone,
+            // External API identifier (required)
+            api_user_id: apiId,
+            // Include the complete external user object for backend processing
+            api_payload: this.fetchedUser.api_data || {},
+            // Mapping details
+            application_id: this.importForm.application_id,
+            role: this.importForm.role,
+            status: this.importForm.status
+          });
+        if (res && res.data && res.data.status) {
           if (this.showToast) this.showToast('User imported and mapped successfully.');
           
           this.token = '';
@@ -466,7 +411,7 @@ export default {
           this.externalUsersList = [];
           this.externalSearchQuery = '';
           this.importForm.application_id = '';
-          this.importForm.role = 'user';
+          this.importForm.role = 'admin';
           this.importForm.status = 'active';
           
           this.fetchData();
